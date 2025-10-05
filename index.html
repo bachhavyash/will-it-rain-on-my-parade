@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Will It Rain On My Parade? - Historical Weather Planner</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(120deg, #89f7fe 0%, #66a6ff 100%);
+        }
+        /* Glassmorphism effect for the form card */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        /* Simple spinner for loading state */
+        .loader {
+            border: 4px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top: 4px solid #fff;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Temperature animation */
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        /* Raindrop animation */
+        @keyframes fall {
+            0% { transform: translateY(0); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(20px); opacity: 0; }
+        }
+
+        /* Wind swirl rotation */
+        @keyframes swirl {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .icon-temperature { animation: pulse 2s infinite; }
+        .icon-precipitation .drop { animation: fall 1s infinite; animation-delay: calc(var(--i) * 0.2s); }
+        .icon-wind { animation: swirl 3s linear infinite; }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-4xl min-h-screen">
+        <!-- Header -->
+        <header class="text-center mb-8 pt-8">
+            <div class="flex items-center justify-center gap-4 mb-4">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/e/e5/NASA_logo.svg" alt="NASA Logo" class="h-14 w-14">
+                <div class="text-left">
+                    <div class="text-white text-sm md:text-base">Team</div>
+                    <div class="text-2xl md:text-4xl font-bold text-white">Xenon</div>
+                    <img src="https://img.shields.io/badge/NASA%20Space%20Apps-2025-blue?style=for-the-badge&logo=nasa" 
+                         alt="Hackathon 2025 Badge" class="mt-2 h-8">
+                </div>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-bold text-white text-shadow-lg">Will It Rain On My Parade?</h1>
+            <p class="text-lg text-white/90 mt-2">Check the Historical Weather for Your Big Day</p>
+        </header>
+
+        <!-- Input Form Card -->
+        <div class="glass-card p-6 md:p-8 rounded-2xl shadow-lg mb-8">
+            <form id="weather-form">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="md:col-span-2 relative">
+                        <label for="city" class="block text-sm font-medium text-gray-700 mb-1">City Name</label>
+                         <div class="absolute inset-y-0 left-0 top-6 flex items-center pl-3 pointer-events-none">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" />
+                            </svg>
+                        </div>
+                        <input type="text" id="city" name="city" placeholder="e.g., New Delhi" required class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label for="date" class="block text-sm font-medium text-gray-700 mb-1">Select Day of the Year</label>
+                        <input type="date" id="date" name="date" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition">
+                    </div>
+                </div>
+
+                <div class="mt-6">
+                    <h3 class="text-sm font-medium text-gray-700 mb-2">Weather Conditions to Analyze</h3>
+                    <div class="flex flex-wrap gap-4">
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" id="temp-check" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" checked>
+                            <span>Temperature</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" id="precip-check" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" checked>
+                            <span>Precipitation</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" id="wind-check" class="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" checked>
+                            <span>Wind Speed</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="mt-8 text-center">
+                    <button type="submit" class="bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-bold py-3 px-8 rounded-lg hover:from-blue-600 hover:to-cyan-600 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-all transform hover:scale-105 shadow-lg">
+                        Get Weather Likelihood
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <div id="loading-spinner" class="hidden flex flex-col justify-center items-center my-8 text-white">
+            <div class="loader"></div>
+            <p class="ml-4 mt-4 text-lg">Analyzing decades of NASA data...</p>
+        </div>
+
+        <div id="error-message" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-6" role="alert">
+            <strong class="font-bold">Error:</strong>
+            <span class="block sm:inline" id="error-text"></span>
+        </div>
+
+        <div id="results-section" class="hidden">
+            <div class="text-center mb-6 text-white">
+                <h2 class="text-3xl font-bold" id="results-header"></h2>
+                <p class="text-white/80">Based on historical data from 2001 to 2023</p>
+            </div>
+            <div id="results-grid" class="space-y-6"></div>
+            <div class="mt-8 text-center">
+                <button id="download-csv" class="bg-gradient-to-r from-green-500 to-emerald-500 text-white font-bold py-3 px-8 rounded-lg hover:from-green-600 hover:to-emerald-600 focus:outline-none focus:ring-4 focus:ring-green-300 transition-all transform hover:scale-105 shadow-lg">
+                    Download Data as CSV
+                </button>
+            </div>
+        </div>
+
+        <footer class="text-center mt-8 pb-4">
+            <p class="text-sm text-white/70">Powered by <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener noreferrer" class="underline hover:text-white">NASA POWER API</a></p>
+        </footer>
+    </div>
+
+    <script>
+        let rawDataForExport = null;
+
+        const form = document.getElementById('weather-form');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const resultsSection = document.getElementById('results-section');
+        const resultsGrid = document.getElementById('results-grid');
+        const resultsHeader = document.getElementById('results-header');
+        const errorMessage = document.getElementById('error-message');
+        const errorText = document.getElementById('error-text');
+        const downloadBtn = document.getElementById('download-csv');
+
+        form.addEventListener('submit', handleFormSubmit);
+        downloadBtn.addEventListener('click', handleDownload);
+
+        async function handleFormSubmit(e) {
+            e.preventDefault();
+            resultsSection.classList.add('hidden');
+            errorMessage.classList.add('hidden');
+            resultsGrid.innerHTML = '';
+            loadingSpinner.classList.remove('hidden');
+            rawDataForExport = null;
+
+            const formData = new FormData(form);
+            const cityName = formData.get('city');
+            const date = new Date(formData.get('date'));
+            const month = date.getUTCMonth() + 1;
+            const day = date.getUTCDate();
+            
+            const userSelection = {
+                temp: document.getElementById('temp-check').checked,
+                precip: document.getElementById('precip-check').checked,
+                wind: document.getElementById('wind-check').checked,
+            };
+
+            try {
+                const coords = await getCoordsFromCity(cityName);
+                if (!coords) return;
+
+                const data = await fetchWeatherData(coords.lat, coords.lon, month, day, userSelection);
+                if (data) {
+                    rawDataForExport = data;
+                    displayResults(data, date, userSelection, cityName);
+                }
+            } catch (error) {
+                console.error(error);
+                showError("Could not retrieve weather data. Please check your inputs and try again.");
+            } finally {
+                loadingSpinner.classList.add('hidden');
+            }
+        }
+
+        async function getCoordsFromCity(cityName) {
+            const apiUrl = `https://geocode.maps.co/search?q=${encodeURIComponent(cityName)}`;
+            try {
+                const response = await fetch(apiUrl);
+                if (!response.ok) throw new Error(`Geocoding API failed`);
+                const data = await response.json();
+                if (data && data.length > 0) return { lat: data[0].lat, lon: data[0].lon };
+                showError(`Could not find location for "${cityName}".`);
+                return null;
+            } catch (error) {
+                console.error(error);
+                showError("Failed to connect to the location service.");
+                return null;
+            }
+        }
+
+        async function fetchWeatherData(lat, lon, month, day, selection) {
+            const currentYear = new Date().getFullYear() - 1;
+            const startYear = 2001;
+            const parameters = [];
+            if (selection.temp) parameters.push('T2M_MAX', 'T2M_MIN');
+            if (selection.precip) parameters.push('PRECTOTCORR');
+            if (selection.wind) parameters.push('WS10M_MAX');
+
+            if (parameters.length === 0) {
+                showError("Please select at least one weather condition.");
+                return null;
+            }
+
+            const apiUrl = `https://power.larc.nasa.gov/api/temporal/daily/point?start=${startYear}0101&end=${currentYear}1231&latitude=${lat}&longitude=${lon}&community=ag&parameters=${parameters.join(',')}&format=json`;
+            try {
+                const response = await fetch(apiUrl);
+                if (!response.ok) throw new Error("API request failed");
+                const data = await response.json();
+                return filterDataByDate(data, month, day);
+            } catch (error) {
+                console.error(error);
+                showError("Failed to connect to NASA POWER API.");
+                return null;
+            }
+        }
+
+        function filterDataByDate(data, month, day) {
+            const filtered = { years: [], T2M_MAX: [], T2M_MIN: [], PRECTOTCORR: [], WS10M_MAX: [] };
+            const dates = Object.keys(data.properties.parameter.T2M_MAX || data.properties.parameter.PRECTOTCORR || data.properties.parameter.WS10M_MAX);
+
+            for (const dateStr of dates) {
+                const year = parseInt(dateStr.substring(0, 4));
+                const m = parseInt(dateStr.substring(4, 6));
+                const d = parseInt(dateStr.substring(6, 8));
+
+                if (m === month && d === day) {
+                    filtered.years.push(year);
+                    for (const param in filtered) {
+                        if (param !== 'years' && data.properties.parameter[param]) {
+                            const value = data.properties.parameter[param][dateStr];
+                            filtered[param].push(value > -99 ? value : null); 
+                        }
+                    }
+                }
+            }
+            return filtered;
+        }
+
+        function displayResults(data, date, selection, cityName) {
+            const dateString = date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+            resultsHeader.textContent = `Historical Weather for ${cityName} on ${dateString}`;
+            
+            if (selection.temp) createTemperatureCard(data);
+            if (selection.precip) createPrecipitationCard(data);
+            if (selection.wind) createWindCard(data);
+
+            resultsSection.classList.remove('hidden');
+            if (window.innerWidth < 768) resultsSection.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function createTemperatureCard(data) {
+            const maxTemps = data.T2M_MAX.filter(t => t !== null);
+            if (maxTemps.length === 0) return;
+
+            const stats = calculateStats(maxTemps);
+            const hotDays = maxTemps.filter(t => t >= 32).length;
+            const coldDays = maxTemps.filter(t => t <= 5).length;
+            
+            const hotProbability = ((hotDays / maxTemps.length) * 100).toFixed(0);
+            const coldProbability = ((coldDays / maxTemps.length) * 100).toFixed(0);
+
+            const card = createCard({
+                title: "Temperature",
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-yellow-400 icon-temperature" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>`,
+                stats: `Avg: <strong>${stats.avg}°C</strong> &nbsp;&bull;&nbsp; High: <strong>${stats.max}°C</strong> &nbsp;&bull;&nbsp; Low: <strong>${stats.min}°C</strong>`,
+                summary: `A <strong>${hotProbability}% chance</strong> of "very hot" (>32°C) and a <strong>${coldProbability}% chance</strong> of "very cold" (<5°C) conditions.`
+            });
+            
+            const chartOptions = getBaseChartOptions('Maximum Temperature (°C)', data.years, data.T2M_MAX, '#ef4444');
+            renderChart(card.chartContainer, chartOptions);
+        }
+
+        function createPrecipitationCard(data) {
+            const precipData = data.PRECTOTCORR.filter(p => p !== null);
+            if (precipData.length === 0) return;
+
+            const stats = calculateStats(precipData);
+            const wetDays = precipData.filter(p => p > 1).length;
+            const veryWetDays = precipData.filter(p => p > 10).length;
+            
+            const wetProbability = ((wetDays / precipData.length) * 100).toFixed(0);
+            const veryWetProbability = ((veryWetDays / precipData.length) * 100).toFixed(0);
+
+            const card = createCard({
+                title: "Precipitation",
+                icon: `<div class="relative h-8 w-8 icon-precipitation">
+                        ${[...Array(3)].map((_, i) => `<span class="absolute w-1 h-3 bg-blue-500 drop" style="left:${i*5}px;--i:${i}"></span>`).join('')}
+                       </div>`,
+                stats: `Average: <strong>${stats.avg} mm</strong> &nbsp;&bull;&nbsp; Max: <strong>${stats.max} mm</strong>`,
+                summary: `There is a <strong>${wetProbability}% chance</strong> of a "wet day" (>1mm) and a <strong>${veryWetProbability}% chance</strong> of a "very wet day" (>10mm).`
+            });
+
+            const chartOptions = getBaseChartOptions('Total Precipitation (mm)', data.years, data.PRECTOTCORR, '#3b82f6');
+            renderChart(card.chartContainer, chartOptions);
+        }
+
+        function createWindCard(data) {
+            const windData = data.WS10M_MAX.filter(w => w !== null);
+            if (windData.length === 0) return;
+            
+            const stats = calculateStats(windData);
+            const windyDays = windData.filter(w => w > 8).length;
+            const windyProbability = ((windyDays / windData.length) * 100).toFixed(0);
+
+            const card = createCard({
+                title: "Wind Speed",
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-gray-400 icon-wind" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 12h18M3 6h12M3 18h6"/>
+                       </svg>`,
+                stats: `Average: <strong>${stats.avg} m/s</strong> &nbsp;&bull;&nbsp; Max: <strong>${stats.max} m/s</strong>`,
+                summary: `A <strong>${windyProbability}% chance</strong> of "very windy" conditions (>8 m/s).`
+            });
+
+            const chartOptions = getBaseChartOptions('Max Wind Speed (m/s)', data.years, data.WS10M_MAX, '#facc15');
+            renderChart(card.chartContainer, chartOptions);
+        }
+
+        function calculateStats(arr) {
+            const n = arr.length;
+            const sum = arr.reduce((a,b)=>a+b,0);
+            return { avg: (sum/n).toFixed(1), min: Math.min(...arr), max: Math.max(...arr) };
+        }
+
+        function createCard({title, icon, stats, summary}) {
+            const container = document.createElement('div');
+            container.className = "glass-card p-6 md:p-8 rounded-2xl shadow-lg space-y-4";
+
+            const headerDiv = document.createElement('div');
+            headerDiv.className = "flex items-center gap-4";
+            headerDiv.innerHTML = `${icon}<h3 class="text-xl font-bold">${title}</h3>`;
+            container.appendChild(headerDiv);
+
+            const statsDiv = document.createElement('p');
+            statsDiv.className = "text-gray-800";
+            statsDiv.innerHTML = stats;
+            container.appendChild(statsDiv);
+
+            const summaryDiv = document.createElement('p');
+            summaryDiv.className = "text-gray-700";
+            summaryDiv.innerHTML = summary;
+            container.appendChild(summaryDiv);
+
+            const chartDiv = document.createElement('div');
+            chartDiv.className = "mt-4";
+            container.appendChild(chartDiv);
+            container.chartContainer = chartDiv;
+
+            resultsGrid.appendChild(container);
+            return container;
+        }
+
+        function getBaseChartOptions(title, categories, data, color) {
+            return {
+                chart: { type: 'line', height: 250, toolbar: { show: false } },
+                series: [{ name: title, data }],
+                xaxis: { categories },
+                stroke: { curve: 'smooth', width: 3 },
+                markers: { size: 4 },
+                colors: [color],
+                title: { text: title, align: 'left', style: { fontSize: '14px', fontWeight: 'bold' } },
+                grid: { borderColor: '#e5e7eb' },
+            };
+        }
+
+        function renderChart(container, options) {
+            const chart = new ApexCharts(container, options);
+            chart.render();
+        }
+
+        function showError(message) {
+            errorText.textContent = message;
+            errorMessage.classList.remove('hidden');
+        }
+
+        function handleDownload() {
+            if (!rawDataForExport) return;
+            const csvRows = [];
+            const headers = ['Year'];
+            if (rawDataForExport.T2M_MAX.length) headers.push('T2M_MAX','T2M_MIN');
+            if (rawDataForExport.PRECTOTCORR.length) headers.push('PRECTOTCORR');
+            if (rawDataForExport.WS10M_MAX.length) headers.push('WS10M_MAX');
+
+            csvRows.push(headers.join(','));
+            for (let i=0; i<rawDataForExport.years.length; i++){
+                const row = [rawDataForExport.years[i]];
+                if (rawDataForExport.T2M_MAX.length) row.push(rawDataForExport.T2M_MAX[i], rawDataForExport.T2M_MIN[i]);
+                if (rawDataForExport.PRECTOTCORR.length) row.push(rawDataForExport.PRECTOTCORR[i]);
+                if (rawDataForExport.WS10M_MAX.length) row.push(rawDataForExport.WS10M_MAX[i]);
+                csvRows.push(row.join(','));
+            }
+            const csvString = csvRows.join('\n');
+            const blob = new Blob([csvString], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'historical_weather_data.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+    </script>
+</body>
+</html>  
