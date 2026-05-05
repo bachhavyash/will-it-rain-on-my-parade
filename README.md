@@ -94,10 +94,10 @@ Developed during the NASA Space Apps Challenge.
 Team Members:
 
 * Yash Bachhav
-* (Add other members)
+* Mayuri Bachhav
+* Shivam Mogal
+* Shubham Shinde
+* Snehal patil
 
 ---
 
-## 📜 License
-
-This project is open-source and available under the MIT License.
